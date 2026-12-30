@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optical Fly Deterrent — Bio-Inspired Motion Dazzle</title>
+<meta name="description" content="Experimental bio-inspired optical fly deterrent using high-contrast zebra stripes, checkerboards, and adjustable flash frequencies.">
+<meta property="og:title" content="Optical Fly Deterrent — Citizen Science Experiment">
+<meta property="og:description" content="Test bio-inspired high-contrast zebra & checkerboard flash patterns to disrupt fly optic flow. Adjust frequency and report your results.">
+<meta property="og:type" content="website">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #09090b;
+    color: #f4f4f6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+  }
+  #warning-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(9, 9, 11, 0.96);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .warning-card {
+    max-width: 440px;
+    width: 100%;
+    background: #18181b;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    text-align: center;
+  }
+  .warning-badge {
+    display: inline-block;
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .warning-card h1 {
+    font-size: 22px;
+    margin-bottom: 10px;
+    color: #ffffff;
+  }
+  .warning-card p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #d4d4d8;
+    margin-bottom: 16px;
+  }
+  .warning-note {
+    font-size: 12px;
+    color: #a1a1aa;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+    line-height: 1.45;
+  }
+  #start-btn {
+    width: 100%;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #09090b;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  #start-btn:hover {
+    background: #e4e4e7;
+  }
+  #start-btn:active {
+    transform: scale(0.98);
+  }
+  .promo-box {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+    color: #a1a1aa;
+    line-height: 1.45;
+  }
+  .promo-box strong {
+    color: #e4e4e7;
+  }
+  #gear-btn {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 100;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.6);
+    background: rgba(20, 20, 20, 0.78);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  #gear-btn:hover {
+    background: rgba(50, 50, 50, 0.95);
+  }
+  #controls {
+    position: fixed;
+    top: 64px;
+    right: 14px;
+    z-index: 99;
+    width: 290px;
+    background: rgba(18, 18, 22, 0.94);
+    color: #f4f4f6;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    padding: 16px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    display: none;
+  }
+  #controls.open {
+    display: block;
+  }
+  .control-group {
+    margin-bottom: 14px;
+  }
+  .control-group:last-child {
+    margin-bottom: 0;
+  }
+  label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.opt-btn {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    cursor: pointer;
+  }
+  button.opt-btn.active {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+  }
+  .action-btn {
+    width: 100%;
+    padding: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  #fs-btn {
+    background: #3b82f6;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  #fs-btn:hover {
+    background: #2563eb;
+  }
+  #copy-btn {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  #copy-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .hint {
+    font-size: 11px;
+    color: #a1a1aa;
+    margin-top: 10px;
+    line-height: 1.4;
+  }
+  .menu-promo {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 11px;
+    color: #d4d4d8;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div id="warning-overlay">
+  <div class="warning-card">
+    <div class="warning-badge">Photosensitivity Warning</div>
+    <h1>Optical Fly Deterrent</h1>
+    <p>This tool displays high-contrast flashing black-and-white patterns (up to 60 Hz) designed to disrupt fly landing vision.</p>
+    <div class="warning-note">
+      <strong>Safety Notice:</strong> Flashing lights and high-contrast stripes may trigger seizures or discomfort in people with photosensitive epilepsy or visual sensitivity. Point your screen away from people before starting.
+    </div>
+    <button id="start-btn">I Understand — Start Deterrent</button>
+    <div class="promo-box">
+      <strong>Powered by Coley's Coneys</strong> — Natural pinecones deep-soaked in fragrance for long-lasting scent. Keep your room smelling fresh while keeping flies out.
+    </div>
+  </div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<button id="gear-btn" title="Settings" aria-label="Toggle Controls">&#9881;</button>
+
+<div id="controls">
+  <div class="control-group">
+    <label>
+      <span>Flash Speed (Hz)</span>
+      <span id="freq-val">15 Hz</span>
+    </label>
+    <input type="range" id="freq-slider" min="0" max="60" step="1" value="15">
+  </div>
+
+  <div class="control-group">
+    <label>
+      <span>Stripe / Grid Size</span>
+      <span id="width-val">40 px</span>
+    </label>
+    <input type="range" id="width-slider" min="10" max="150" step="2" value="40">
+  </div>
+
+  <div class="control-group">
+    <label><span>Flash Mode</span></label>
+    <div class="btn-row">
+      <button class="opt-btn active" id="mode-invert">Invert Colors</button>
+      <button class="opt-btn" id="mode-onoff">On / Off</button>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <label><span>Pattern</span></label>
+    <div class="btn-row">
+      <button class="opt-btn active" id="pat-zebra">Zebra Stripes</button>
+      <button class="opt-btn" id="pat-checker">Checkerboard</button>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <button class="action-btn" id="fs-btn">Toggle True Fullscreen</button>
+    <button class="action-btn" id="copy-btn">Copy Test Report for Facebook</button>
+  </div>
+
+  <div class="hint">
+    Tap the gear icon anytime to hide controls. Set Flash Speed to 0 Hz for static stripes.
+  </div>
+
+  <div class="menu-promo">
+    <strong>Coley's Coneys:</strong> Fragrance-soaked natural pinecones engineered to hold scent far longer than standard air fresheners.
+  </div>
+</div>
+
+<script>
+  const warningOverlay = document.getElementById('warning-overlay');
+  const startBtn = document.getElementById('start-btn');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const gearBtn = document.getElementById('gear-btn');
+  const controls = document.getElementById('controls');
+  const freqSlider = document.getElementById('freq-slider');
+  const freqVal = document.getElementById('freq-val');
+  const widthSlider = document.getElementById('width-slider');
+  const widthVal = document.getElementById('width-val');
+  const modeInvertBtn = document.getElementById('mode-invert');
+  const modeOnOffBtn = document.getElementById('mode-onoff');
+  const patZebraBtn = document.getElementById('pat-zebra');
+  const patCheckerBtn = document.getElementById('pat-checker');
+  const fsBtn = document.getElementById('fs-btn');
+  const copyBtn = document.getElementById('copy-btn');
+
+  let running = false;
+  let freq = 15;
+  let size = 40;
+  let flashMode = 'invert';
+  let pattern = 'zebra';
+  let phase = false;
+  let lastToggle = performance.now();
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  startBtn.addEventListener('click', () => {
+    warningOverlay.style.display = 'none';
+    gearBtn.style.display = 'flex';
+    running = true;
+    lastToggle = performance.now();
+    requestAnimationFrame(loop);
+  });
+
+  gearBtn.addEventListener('click', () => {
+    controls.classList.toggle('open');
+  });
+
+  freqSlider.addEventListener('input', (e) => {
+    freq = parseInt(e.target.value, 10);
+    freqVal.textContent = freq === 0 ? 'Static (0 Hz)' : freq + ' Hz';
+  });
+
+  widthSlider.addEventListener('input', (e) => {
+    size = parseInt(e.target.value, 10);
+    widthVal.textContent = size + ' px';
+  });
+
+  modeInvertBtn.addEventListener('click', () => {
+    flashMode = 'invert';
+    modeInvertBtn.classList.add('active');
+    modeOnOffBtn.classList.remove('active');
+  });
+
+  modeOnOffBtn.addEventListener('click', () => {
+    flashMode = 'onoff';
+    modeOnOffBtn.classList.add('active');
+    modeInvertBtn.classList.remove('active');
+  });
+
+  patZebraBtn.addEventListener('click', () => {
+    pattern = 'zebra';
+    patZebraBtn.classList.add('active');
+    patCheckerBtn.classList.remove('active');
+  });
+
+  patCheckerBtn.addEventListener('click', () => {
+    pattern = 'checker';
+    patCheckerBtn.classList.add('active');
+    patZebraBtn.classList.remove('active');
+  });
+
+  fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
+  copyBtn.addEventListener('click', () => {
+    const patLabel = pattern === 'zebra' ? 'Zebra Stripes' : 'Checkerboard';
+    const modeLabel = flashMode === 'invert' ? 'Invert Colors' : 'On / Off';
+    const freqLabel = freq === 0 ? '0 Hz (Static)' : freq + ' Hz';
+    const report = `Optical Fly Deterrent Test Report:\n- Pattern: ${patLabel} (${size} px)\n- Flash Speed: ${freqLabel}\n- Flash Mode: ${modeLabel}\n- Screen Type: [Phone / Tablet / Laptop / TV]\n- Fly Type & Result: [Housefly / Fruit fly / Horsefly — veered off / ignored / landed]`;
+
+    navigator.clipboard.writeText(report).then(() => {
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'Copied! Ready to Paste on FB';
+      setTimeout(() => { copyBtn.textContent = orig; }, 2200);
+    }).catch(() => {
+      alert(report);
+    });
+  });
+
+  function draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+
+    if (freq > 0 && flashMode === 'onoff' && phase) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
+
+    const invert = (freq > 0 && flashMode === 'invert' && phase);
+    const colA = invert ? '#ffffff' : '#000000';
+    const colB = invert ? '#000000' : '#ffffff';
+
+    if (pattern === 'zebra') {
+      const cols = Math.ceil(w / size);
+      for (let i = 0; i < cols; i++) {
+        ctx.fillStyle = (i % 2 === 0) ? colA : colB;
+        ctx.fillRect(i * size, 0, size, h);
+      }
+    } else {
+      const cols = Math.ceil(w / size);
+      const rows = Math.ceil(h / size);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = ((r + c) % 2 === 0) ? colA : colB;
+          ctx.fillRect(c * size, r * size, size, size);
+        }
+      }
+    }
+  }
+
+  function loop(now) {
+    if (!running) return;
+    if (freq > 0) {
+      const halfPeriodMs = 500 / freq;
+      if (now - lastToggle >= halfPeriodMs) {
+        phase = !phase;
+        lastToggle = now;
+      }
+    } else {
+      phase = false;
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+</script>
+</body>
+</html>
